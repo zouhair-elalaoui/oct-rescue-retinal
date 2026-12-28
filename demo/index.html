@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCT-Rescue · ENSA Tétouan</title>
+<meta name="description" content="Classification des pathologies rétiniennes (CNV, DRUSEN, NORMAL) sur images OCT, avec Grad-CAM et détection d'anomalies. Projet ENSA Tétouan, Big Data et IA.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310243e'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%237fe3ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  @font-face { font-family:"DM Sans"; src:url("assets/fonts/dm-sans-latin-wght-normal.woff2") format("woff2"); font-weight:100 1000; font-style:normal; font-display:swap; }
+  @font-face { font-family:"Crimson Text"; src:url("assets/fonts/crimson-text-latin-400-italic.woff2") format("woff2"); font-weight:400; font-style:italic; font-display:swap; }
+
+  :root {
+    --encre:#10243e; --gris:#5d7088; --ligne:#dbe6f1; --fond:#f4f8fc; --blanc:#fff;
+    --acc:#0b7a9b; --acc2:#2563c9; --ok:#1f8a63; --alerte:#d2403a; --attention:#a86400;
+    --ombre:0 6px 22px rgba(11,58,96,.07);
+    --police:"DM Sans","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--fond); color:var(--encre); font-family:var(--police); line-height:1.55; -webkit-font-smoothing:antialiased; }
+  .cadre { max-width:1248px; margin:0 auto; padding:0 32px; }
+  h1,h2,h3,p { margin:0; }
+  p { margin-bottom:12px; }
+  .gris { color:var(--gris); }
+  .petit { font-size:13.5px; }
+  .etiquette { font-size:11.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--gris); font-weight:700; margin:0 0 14px; }
+  :focus-visible { outline:2px solid var(--acc2); outline-offset:2px; }
+
+  /* ---------- barre du haut */
+  .haut { position:sticky; top:0; z-index:30; background:rgba(255,255,255,.88); backdrop-filter:blur(10px); border-bottom:1px solid var(--ligne); }
+  .haut .cadre { display:flex; align-items:center; justify-content:space-between; gap:20px; height:84px; }
+  .marque { display:flex; align-items:center; gap:18px; min-width:0; }
+  .marque img { height:58px; width:auto; display:block; }
+  .marque span { font-size:12.5px; color:var(--gris); line-height:1.35; border-left:1px solid var(--ligne); padding-left:18px; }
+  .marque span b { color:var(--encre); display:block; font-size:13.5px; }
+  nav { display:flex; gap:4px; background:#fff; border:1px solid var(--ligne); padding:4px; border-radius:40px; box-shadow:0 4px 14px rgba(11,58,96,.08); }
+  nav button { font:inherit; font-size:14px; font-weight:500; padding:9px 20px; border:0; border-radius:30px; background:none; color:var(--gris); cursor:pointer; white-space:nowrap; }
+  nav button:hover { color:var(--encre); }
+  nav button[aria-selected="true"] { background:var(--encre); color:#fff; }
+
+  /* ---------- bandeaux de page */
+  .hero { position:relative; overflow:hidden; background:linear-gradient(120deg,#fff 0%,#e8f2fb 55%,#d6e9f7 100%); border-bottom:1px solid var(--ligne); }
+  .hero .cadre { position:relative; z-index:2; padding-top:64px; padding-bottom:96px; }
+  .hero.compact .cadre { padding-top:44px; padding-bottom:64px; }
+  .hero h1 { font-size:64px; line-height:1; letter-spacing:-2px; font-weight:700; margin-bottom:22px; }
+  .hero.compact h1 { font-size:44px; letter-spacing:-1.4px; margin-bottom:12px; }
+  .hero h1 i { font-family:"Crimson Text",Georgia,serif; font-style:italic; font-weight:400; color:var(--acc); }
+  .hero p { font-size:18px; color:var(--gris); max-width:640px; margin:0; }
+  .hero.compact p { font-size:16.5px; }
+  .anneaux { position:absolute; right:-130px; top:-170px; width:760px; height:760px; z-index:1; pointer-events:none; }
+  .hero.compact .anneaux { width:560px; height:560px; top:-210px; right:-90px; }
+
+  section.onglet { display:none; }
+  section.onglet.actif { display:block; animation:apparait .25s ease; }
+  @keyframes apparait { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+  main { padding-bottom:36px; }
+
+  /* ---------- cartes et grilles */
+  .carte { background:var(--blanc); border:1px solid var(--ligne); border-radius:22px; padding:28px 30px; box-shadow:var(--ombre); margin-bottom:22px; }
+  .deux { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  .deux > .carte, .trois > .carte { margin-bottom:0; }
+  .deux-large { display:grid; grid-template-columns:1.15fr 1fr; gap:22px; }
+  .trois { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .deux > *, .deux-large > *, .trois > * { min-width:0; }
+  .deux, .deux-large, .trois { margin-bottom:22px; }
+  .carte .deux:last-child, .carte .deux-large:last-child { margin-bottom:0; }
+  @media (max-width:900px) {
+    .deux, .deux-large, .trois { grid-template-columns:minmax(0,1fr); }
+    .cadre { padding:0 18px; }
+    .marque span { display:none; }
+    nav button { padding:8px 13px; font-size:13.5px; }
+    .hero h1 { font-size:46px; } .hero .cadre { padding-top:40px; padding-bottom:84px; }
+    .anneaux { display:none; }
+    #zone { padding:20px 18px; gap:16px; } #zone .oeil { width:44px; height:44px; } #zone b { font-size:17px; }
+    .carte { padding:22px 18px; border-radius:18px; }
+    .cache-mobile { display:none; }
+    .grand { font-size:48px; }
+    .haut .cadre { height:auto; flex-wrap:wrap; justify-content:center; padding-top:10px; padding-bottom:10px; gap:8px; } .marque img { height:42px; }
+  }
+  .grand { font-size:60px; font-weight:700; letter-spacing:-2px; line-height:1.05; margin:6px 0 4px; }
+  .detail { color:var(--gris); font-size:15px; margin:0 0 14px; }
+  .pastille { display:inline-block; font-size:12.5px; font-weight:700; padding:5px 13px; border-radius:20px; background:#eef3f8; color:var(--gris); }
+  .pastille.ok { background:#dcf4ee; color:#146b4d; }
+  .pastille.non { background:#fff1d9; color:var(--attention); }
+  .btn { font:inherit; font-size:13px; font-weight:600; padding:7px 14px; border-radius:20px; border:1px solid var(--ligne); background:#f7fbff; color:var(--encre); cursor:pointer; }
+  .btn:hover { border-color:var(--acc); color:var(--acc); }
+  .btn.plein { background:var(--encre); border-color:var(--encre); color:#fff; font-size:14px; padding:10px 20px; }
+  .btn.plein:hover { background:var(--acc); border-color:var(--acc); color:#fff; }
+
+  /* ---------- démo */
+  .depot { position:relative; z-index:5; margin-top:-62px; }
+  #zone { display:flex; align-items:center; gap:26px; background:#fff; border:1.5px dashed #9cc0dc; border-radius:22px; padding:28px 34px; cursor:pointer;
+          box-shadow:0 14px 40px rgba(11,58,96,.10); transition:border-color .15s, background .15s; }
+  #zone:hover, #zone.survol { border-color:var(--acc); background:#f9fcff; }
+  #zone .oeil { width:58px; height:58px; border-radius:50%; flex:none;
+          background:radial-gradient(circle,#fff 0 22%,var(--acc) 23% 30%,#fff 31% 46%,#cfe6f3 47% 100%); }
+  #zone b { font-size:19px; display:block; }
+  #zone small { color:var(--gris); font-size:14px; }
+  #fichier { display:none; }
+  .exemples { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:14px 4px 0; font-size:13px; color:var(--gris); }
+  .exemples .note-ex { flex-basis:100%; font-size:12.5px; }
+  #statut-modeles { margin:10px 4px 0; font-size:13px; color:var(--gris); }
+  #chargement { display:none; margin:18px 4px 0; color:var(--gris); }
+  #chargement .fil { height:4px; background:#e2ecf5; border-radius:2px; margin-top:8px; overflow:hidden; }
+  #chargement .fil > div { height:100%; width:0; background:linear-gradient(90deg,var(--acc),var(--acc2)); transition:width .3s; }
+  #erreur { display:none; margin:18px 4px 0; color:var(--alerte); font-weight:500; }
+  #resultats { display:none; margin-top:26px; }
+
+  .bandeau { display:flex; gap:10px; overflow-x:auto; padding:2px 2px 14px; margin-bottom:6px; }
+  .vignette { flex:0 0 auto; width:92px; border:1.5px solid var(--ligne); border-radius:12px; padding:0; background:#fff; cursor:pointer; overflow:hidden; text-align:center; font:inherit; }
+  .vignette img { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:#000; }
+  .vignette span { display:block; font-size:11.5px; font-weight:600; padding:4px 2px; color:var(--gris); }
+  .vignette.sel { border-color:var(--encre); box-shadow:0 0 0 2px var(--encre); }
+  .vignette.err { border-color:var(--alerte); }
+
+  .ligne { display:grid; grid-template-columns:72px 1fr 58px; gap:12px; align-items:center; font-size:14px; margin:10px 0; }
+  .ligne .val { text-align:right; color:var(--gris); font-variant-numeric:tabular-nums; }
+  .barre { height:9px; background:#e9f0f7; border-radius:5px; overflow:hidden; }
+  .barre > div { height:100%; border-radius:5px; width:0; transition:width .5s; }
+  .barre > div.fort { background:linear-gradient(90deg,var(--acc),var(--acc2)); }
+  .barre > div.faible { background:#b4c6d8; }
+
+  .jauge { position:relative; height:13px; border-radius:8px; margin:30px 0 10px; background:linear-gradient(90deg,#69c3a6,#f1c85b 50%,#e2574c); }
+  .jauge .seuil-trait { position:absolute; top:-8px; bottom:-8px; left:50%; width:2px; background:var(--encre); border-radius:2px; opacity:.55; }
+  .jauge .score-trait { position:absolute; top:-9px; width:5px; height:31px; margin-left:-2.5px; background:var(--encre); border-radius:3px; left:0; transition:left .5s; box-shadow:0 0 0 2px #fff; }
+  .legende-jauge { display:flex; justify-content:space-between; font-size:12px; color:var(--gris); }
+  .carte-ae { display:flex; flex-direction:column; }
+  .carte-ae .ae-corps { flex:1; display:flex; flex-direction:column; justify-content:center; padding-bottom:12px; }
+  .carte-ae .grand { font-size:68px; letter-spacing:-2.5px; margin:0 0 10px; }
+  .carte-ae .detail { font-size:21px; margin:0 0 28px; }
+  .carte-ae .jauge { height:20px; border-radius:10px; margin:36px 0 14px; }
+  .carte-ae .jauge .seuil-trait { top:-12px; bottom:-12px; width:3px; }
+  .carte-ae .jauge .score-trait { top:-13px; height:46px; width:7px; margin-left:-3.5px; border-radius:4px; }
+  .carte-ae .legende-jauge { font-size:16px; }
+  .carte-ae .explication { font-size:19px; line-height:1.55; color:var(--gris); margin:40px 0 0; }
+  @media (max-width:900px) { .carte-ae .grand { font-size:48px; } .carte-ae .detail { font-size:17px; } .carte-ae .explication { font-size:16px; margin-top:26px; } .carte-ae .legende-jauge { font-size:13px; } }
+
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--gris); padding:10px 10px 10px 0; border-bottom:1px solid var(--ligne); }
+  td { padding:11px 10px 11px 0; border-bottom:1px solid var(--ligne); vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; padding-right:0; padding-left:10px; }
+  tr.fort td { font-weight:700; }
+  .tableau-scroll { overflow-x:auto; }
+
+  .images { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }
+  @media (max-width:900px) { .images { grid-template-columns:repeat(2,1fr); } }
+  figure { margin:0; }
+  .viseur { position:relative; border-radius:14px; overflow:hidden; background:#000; aspect-ratio:1; }
+  .viseur::before, .viseur::after { content:""; position:absolute; width:22px; height:22px; border:2px solid #fff; z-index:3; opacity:.9; pointer-events:none; }
+  .viseur::before { left:9px; top:9px; border-right:0; border-bottom:0; }
+  .viseur::after { right:9px; bottom:9px; border-left:0; border-top:0; }
+  .viseur img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  .viseur .scan { position:absolute; top:0; bottom:0; width:2px; z-index:2; left:0; background:linear-gradient(rgba(127,227,255,0),#7fe3ff,rgba(127,227,255,0)); box-shadow:0 0 14px #7fe3ff; animation:balayage 5.5s ease-in-out infinite alternate; pointer-events:none; }
+  @keyframes balayage { from { left:6%; } to { left:94%; } }
+  @media (prefers-reduced-motion:reduce) { .viseur .scan { animation:none; left:46%; } section.onglet.actif { animation:none; } }
+  #img-cam-carte { opacity:.45; }
+  figcaption { font-size:13.5px; color:var(--gris); margin-top:10px; text-align:center; }
+  figcaption b { color:var(--encre); font-weight:700; }
+  .curseur { display:flex; align-items:center; gap:8px; justify-content:center; margin-top:8px; font-size:12px; color:var(--gris); }
+  .curseur input { width:96px; accent-color:var(--acc); }
+  img.zoomable { cursor:zoom-in; }
+
+  .note { font-size:12.5px; color:var(--gris); margin-top:10px; padding:4px 2px 0; line-height:1.6; }
+  .avertissement { border:1px solid #f0d8a8; background:#fff7e6; color:#684200; border-radius:16px; padding:14px 18px; font-size:14px; margin-bottom:22px; }
+
+  /* ---------- modèles */
+  .metriques { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:16px; margin-bottom:22px; }
+  .metrique { background:#fff; border:1px solid var(--ligne); border-radius:18px; padding:18px 20px; box-shadow:var(--ombre); }
+  .metrique .v { font-size:32px; font-weight:700; letter-spacing:-1px; line-height:1.15; }
+  .metrique .l { font-size:13px; color:var(--gris); }
+  .carte .metriques { margin:18px 0; }
+  .carte .metrique { box-shadow:none; background:#f7fbff; }
+  .piste { position:relative; height:10px; background:#e9f0f7; border-radius:5px; min-width:140px; }
+  .piste .b { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,var(--acc),var(--acc2)); border-radius:5px; }
+  .piste .ic { position:absolute; top:-3px; height:16px; border-left:2px solid var(--gris); border-right:2px solid var(--gris); }
+  .piste .ic::after { content:""; position:absolute; left:0; right:0; top:50%; border-top:2px solid var(--gris); }
+  .lignes-ic { display:flex; align-items:center; gap:16px; margin:12px 0; font-size:14px; }
+  .lignes-ic .nom { width:150px; flex:none; }
+  .lignes-ic .piste { flex:1; }
+  .lignes-ic .val { width:170px; flex:none; font-variant-numeric:tabular-nums; }
+  @media (max-width:900px) { .lignes-ic .nom { width:100px; } .lignes-ic .val { width:120px; } }
+  .selecteur { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 22px; }
+  .selecteur button { font:inherit; font-size:14px; font-weight:600; padding:9px 18px; border-radius:30px; border:1px solid var(--ligne); background:#fff; cursor:pointer; color:var(--gris); }
+  .selecteur button:hover { color:var(--encre); border-color:var(--acc); }
+  .selecteur button[aria-pressed="true"] { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .panneau { display:none; }
+  .panneau.actif { display:block; animation:apparait .25s ease; }
+  .panneau h3 { font-size:26px; letter-spacing:-.5px; margin-bottom:2px; }
+  .panneau .ref { color:var(--gris); font-size:14px; margin-bottom:14px; }
+  .fig { width:100%; border:1px solid var(--ligne); border-radius:14px; display:block; background:#fff; }
+  .fig-petite { max-width:440px; margin-left:auto; margin-right:auto; }
+  ul.points { margin:0 0 12px; padding-left:20px; }
+  ul.points li { margin:5px 0; }
+  .galerie { display:grid; grid-template-columns:1fr; gap:26px; }
+  .galerie h4 { margin:0 0 8px; font-size:15px; }
+
+  @media (max-width:900px) {
+    #zone { padding:20px 18px; gap:16px; }
+    #zone .oeil { width:42px; height:42px; }
+    #zone b { font-size:17px; }
+  }
+
+  /* ---------- lightbox et pied de page */
+  #lightbox { display:none; position:fixed; inset:0; z-index:60; background:rgba(8,20,36,.84); align-items:center; justify-content:center; padding:24px; cursor:zoom-out; }
+  #lightbox.on { display:flex; }
+  #lightbox img { max-width:100%; max-height:100%; border-radius:8px; background:#fff; }
+  footer { border-top:1px solid var(--ligne); margin-top:20px; }
+  footer .cadre { padding-top:22px; padding-bottom:40px; font-size:12.5px; color:var(--gris); line-height:1.7; display:flex; gap:28px; align-items:center; }
+  footer img { height:40px; width:auto; opacity:.9; flex:none; }
+  @media (max-width:900px) { footer .cadre { flex-direction:column; align-items:flex-start; gap:12px; } }
+</style>
+</head>
+<body>
+
+<!-- anneaux décoratifs (iris / lentille), réutilisés dans chaque bandeau -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="anneaux-iris" viewBox="0 0 760 760" fill="none">
+    <g stroke="#0b7a9b"><circle cx="380" cy="380" r="360" stroke-opacity=".10"/><circle cx="380" cy="380" r="300" stroke-opacity=".14"/><circle cx="380" cy="380" r="240" stroke-opacity=".18"/><circle cx="380" cy="380" r="180" stroke-opacity=".24"/></g>
+    <circle cx="380" cy="380" r="120" fill="#bfe0f0" fill-opacity=".55"/><circle cx="380" cy="380" r="62" fill="#10243e" fill-opacity=".92"/><circle cx="352" cy="352" r="16" fill="#fff"/>
+    <g stroke="#2563c9" stroke-opacity=".25"><path d="M20 380H740"/><path d="M380 20V740"/></g>
+  </symbol>
+</svg>
+
+<div class="haut">
+  <div class="cadre">
+    <div class="marque">
+      <img src="assets/logo-ensa.png" alt="École Nationale des Sciences Appliquées de Tétouan">
+      <span><b>OCT-Rescue</b>Big Data et IA · 2026-2027</span>
+    </div>
+    <nav aria-label="Sections" role="tablist">
+      <button role="tab" data-onglet="demo" aria-selected="true">Démo</button>
+      <button role="tab" data-onglet="comparaison" aria-selected="false">Résultats</button>
+      <button role="tab" data-onglet="modeles" aria-selected="false">Modèles</button>
+    </nav>
+  </div>
+</div>
+
+<main>
+
+<!-- =========================================================== DÉMO -->
+<section class="onglet actif" id="demo">
+  <div class="hero">
+    <svg class="anneaux" aria-hidden="true"><use href="#anneaux-iris"/></svg>
+    <div class="cadre">
+      <h1>OCT<i>-Rescue</i></h1>
+      <p>Classification des pathologies rétiniennes (CNV, DRUSEN, NORMAL) sur images OCT, avec explications visuelles et détection d'anomalies. Le calcul se fait dans ton navigateur : aucune image n'est envoyée sur internet.</p>
+    </div>
+  </div>
+
+  <div class="cadre">
+    <div class="depot">
+      <label id="zone" for="fichier" tabindex="0">
+        <span class="oeil" aria-hidden="true"></span>
+        <span><b>Dépose une ou plusieurs images OCT ici</b><small>PNG, JPEG ou TIFF · 10 Mo maximum par image · 30 images maximum · tu peux aussi coller une image (Ctrl+V)</small></span>
+      </label>
+      <input type="file" id="fichier" accept="image/*,.tif,.tiff" multiple>
+      <div class="exemples">Pas d'image sous la main ?
+        <button class="btn" data-exemple="exemples/exemple_cnv.png">Exemple CNV</button>
+        <button class="btn" data-exemple="exemples/exemple_drusen.png">DRUSEN</button>
+        <button class="btn" data-exemple="exemples/exemple_normal.png">NORMAL</button>
+        <span class="note-ex">Extraits de la figure d'exemples du projet, en résolution réduite (pas forcément issus du jeu de test).</span>
+      </div>
+      <p id="statut-modeles" aria-live="polite">Chargement des modèles…</p>
+      <div id="chargement"><span id="txt-chargement">Analyse en cours…</span><div class="fil"><div id="fil"></div></div></div>
+      <div id="erreur" role="alert"></div>
+    </div>
+
+    <div id="resultats">
+      <div id="bandeau" class="bandeau"></div>
+
+      <div class="carte" id="synthese" style="display:none;">
+        <p class="etiquette">Synthèse sur l'ensemble des images (ResNet18)</p>
+        <div class="deux" style="margin:0;">
+          <div>
+            <p class="grand" id="syn-classe" style="font-size:48px;">–</p>
+            <p class="detail" id="syn-detail">–</p>
+          </div>
+          <div id="syn-probas"></div>
+        </div>
+        <p class="petit gris" style="margin:14px 0 0;">Moyenne des probabilités des coupes, comme dans l'analyse par patient du projet. Cette synthèse n'a de sens que si toutes les images viennent du même patient.</p>
+      </div>
+
+      <div class="deux-large">
+        <div class="carte">
+          <p class="etiquette">Classification · ResNet18</p>
+          <p class="grand" id="classe">–</p>
+          <p class="detail">Confiance : <span id="confiance">–</span></p>
+          <div id="probas"></div>
+          <p class="etiquette" style="margin-top:26px;">Comparaison des trois classifieurs</p>
+          <div class="tableau-scroll">
+            <table>
+              <thead><tr><th>Modèle</th><th>Prédiction</th><th class="num">Confiance</th><th class="num cache-mobile">CNV / DRUSEN / NORMAL</th></tr></thead>
+              <tbody id="tab-modeles"></tbody>
+            </table>
+          </div>
+          <p style="margin:14px 0 0;"><span class="pastille" id="accord">–</span></p>
+        </div>
+
+        <div class="carte carte-ae">
+          <p class="etiquette">Détection d'anomalie · autoencodeur</p>
+          <div class="ae-corps">
+            <p class="grand" id="verdict">–</p>
+            <p class="detail">Score : <span id="score">–</span> · seuil : <span id="seuil">–</span></p>
+            <div class="jauge"><div class="seuil-trait"></div><div class="score-trait" id="repere-score"></div></div>
+            <div class="legende-jauge"><span>plus normal</span><span>seuil</span><span>plus anormal</span></div>
+            <p class="explication">Le score mesure l'erreur de reconstruction : plus l'image s'écarte de ce que l'autoencodeur a appris sur des rétines saines, plus elle est jugée anormale.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="carte">
+        <p class="etiquette">Visualisations</p>
+        <div class="images">
+          <figure><div class="viseur"><div class="scan"></div><img id="img-originale" class="zoomable" alt="Image chargée"></div><figcaption><b>Image chargée</b></figcaption></figure>
+          <figure>
+            <div class="viseur"><img id="img-cam-fond" class="zoomable" alt="Image de fond"><img id="img-cam-carte" alt="Grad-CAM"></div>
+            <figcaption><b>Grad-CAM</b> · zones décisives</figcaption>
+            <div class="curseur"><span>opacité</span><input type="range" id="opacite" min="0" max="100" value="45" aria-label="Opacité du Grad-CAM"></div>
+          </figure>
+          <figure><div class="viseur"><img id="img-reconstruction" class="zoomable" alt="Reconstruction"></div><figcaption><b>Reconstruction</b> par l'autoencodeur</figcaption></figure>
+          <figure><div class="viseur"><img id="img-erreur" class="zoomable" alt="Carte d'erreur"></div><figcaption><b>Carte d'erreur</b> · clair = mal reconstruit</figcaption></figure>
+        </div>
+        <p style="margin:22px 0 0;"><button class="btn plein" id="export" style="display:none;">Exporter les résultats (CSV)</button></p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- =========================================================== RÉSULTATS -->
+<section class="onglet" id="comparaison">
+  <div class="hero compact">
+    <svg class="anneaux" aria-hidden="true"><use href="#anneaux-iris"/></svg>
+    <div class="cadre">
+      <h1>Les <i>résultats</i></h1>
+      <p>Quatre classifieurs, du plus simple au plus puissant, comparés sur les mêmes 51 patients de test, et un autoencodeur pour détecter les images atypiques.</p>
+    </div>
+  </div>
+
+  <div class="cadre" style="padding-top:34px;">
+    <div class="metriques">
+      <div class="metrique"><div class="v">78,4 %</div><div class="l">ResNet18 · accuracy par patient</div></div>
+      <div class="metrique"><div class="v">0,822</div><div class="l">ResNet18 · AUC par coupe</div></div>
+      <div class="metrique"><div class="v">0,664</div><div class="l">ResNet18 · macro-F1 par coupe</div></div>
+      <div class="metrique"><div class="v">51</div><div class="l">patients dans le jeu de test</div></div>
+    </div>
+
+    <div class="carte">
+      <p class="etiquette">Comparaison des classifieurs (jeu de test)</p>
+      <div class="tableau-scroll"><table id="tab-comparaison"></table></div>
+      <p class="petit gris" style="margin:14px 0 0;">Test : 2 451 coupes, 51 patients. La classe d'un patient = classe la plus probable après moyenne des probabilités de ses coupes. L'autoencodeur, qui détecte des anomalies et ne classe pas, est résumé plus bas et détaillé dans la page Modèles.</p>
+    </div>
+
+    <div class="carte">
+        <p class="etiquette">Accuracy par patient et intervalle de confiance à 95 %</p>
+        <div id="graph-patient"></div>
+        <p class="petit gris" style="margin:14px 0 0;">Avec seulement 51 patients, les intervalles sont larges et se chevauchent. SmallCNN et ResNet18 sont à égalité par patient (78,4 % chacun) ; ResNet18 reste meilleur par coupe (macro-F1 0,664 contre 0,636, AUC 0,822 contre 0,795). L'écart avec la régression softmax est net, celui avec le kNN l'est à peine.</p>
+    </div>
+    <div class="carte">
+        <p class="etiquette">Courbes ROC (une classe contre les autres)</p>
+        <img class="fig zoomable" src="static/img/roc.png" alt="Courbes ROC des modèles">
+    </div>
+
+    <div class="carte">
+      <p class="etiquette">Détection d'anomalies · autoencodeur (jeu de test)</p>
+      <div class="metriques" style="margin:0;">
+        <div class="metrique"><div class="v">0,622</div><div class="l">AUC par coupe</div></div>
+        <div class="metrique"><div class="v">0,717</div><div class="l">AUC par patient · IC95 0,58 – 0,84</div></div>
+        <div class="metrique"><div class="v">85,6 %</div><div class="l">rappel des CNV</div></div>
+        <div class="metrique"><div class="v">45,3 %</div><div class="l">rappel des DRUSEN</div></div>
+      </div>
+      <p class="petit gris" style="margin:14px 0 0;">L'autoencodeur est entraîné uniquement sur des images NORMAL : il repère bien les CNV, mais pas les DRUSEN.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================== MODÈLES -->
+<section class="onglet" id="modeles">
+  <div class="hero compact">
+    <svg class="anneaux" aria-hidden="true"><use href="#anneaux-iris"/></svg>
+    <div class="cadre">
+      <h1>Les <i>modèles</i></h1>
+      <p>Une fiche par modèle : architecture, réglages, résultats et figures. Choisis un modèle pour le détailler.</p>
+    </div>
+  </div>
+
+  <div class="cadre" style="padding-top:34px;">
+    <div class="selecteur" id="choix-modele">
+      <button data-modele="softmax" aria-pressed="false">Régression softmax</button>
+      <button data-modele="knn" aria-pressed="false">kNN</button>
+      <button data-modele="smallcnn" aria-pressed="false">SmallCNN</button>
+      <button data-modele="resnet" aria-pressed="true">ResNet18</button>
+      <button data-modele="ae" aria-pressed="false">Autoencodeur</button>
+    </div>
+
+    <!-- Softmax -->
+    <div class="panneau" id="m-softmax">
+      <div class="carte">
+        <h3>Régression softmax</h3><p class="ref">Notebook 02 · référence minimale</p>
+        <p>Une seule couche linéaire (4 096 → 3) sur l'image réduite à 64×64, centrée et réduite par image. Optimiseur Adam, lr = 0,001, weight decay = 0,001, 30 époques.</p>
+        <div class="metriques"><div class="metrique"><div class="v">0,409</div><div class="l">macro-F1 par coupe</div></div><div class="metrique"><div class="v">0,599</div><div class="l">AUC par coupe</div></div><div class="metrique"><div class="v">43,1 %</div><div class="l">accuracy par patient</div></div></div>
+        <div class="deux"><figure><img class="fig zoomable" src="static/img/poids_softmax.png" alt="Poids de la régression softmax"><figcaption>Poids appris pour chaque classe</figcaption></figure>
+        <figure><img class="fig fig-petite zoomable" src="static/img/cm_softmax.png" alt="Matrice de confusion softmax"><figcaption>Matrice de confusion (par coupe)</figcaption></figure></div>
+      </div>
+    </div>
+
+    <!-- kNN -->
+    <div class="panneau" id="m-knn">
+      <div class="carte">
+        <h3>kNN</h3><p class="ref">Notebook 03 · sans entraînement</p>
+        <p>K = 21 voisins sur des images de 32×32, distance euclidienne. Il n'y a pas de fichier de modèle : le kNN n'est donc pas disponible dans la démo.</p>
+        <div class="metriques"><div class="metrique"><div class="v">0,402</div><div class="l">macro-F1 par coupe</div></div><div class="metrique"><div class="v">0,587</div><div class="l">AUC par coupe</div></div><div class="metrique"><div class="v">54,9 %</div><div class="l">accuracy par patient</div></div></div>
+        <figure><img class="fig fig-petite zoomable" src="static/img/cm_knn.png" alt="Matrice de confusion kNN"><figcaption>Matrice de confusion (par coupe)</figcaption></figure>
+      </div>
+    </div>
+
+    <!-- SmallCNN -->
+    <div class="panneau" id="m-smallcnn">
+      <div class="carte">
+        <h3>SmallCNN</h3><p class="ref">Notebooks 04A / 04B · réseau entraîné de zéro</p>
+        <p>4 blocs [Conv 3×3 + ReLU + MaxPool] (16, 32, 64, 128 filtres), pooling global moyen, couche linéaire : 97 539 paramètres. Image 224×224 en 1 canal. Adam, lr = 0,003, batch 128, arrêt anticipé. Hyperparamètres cherchés à 128 px sur la validation.</p>
+        <div class="metriques"><div class="metrique"><div class="v">0,636</div><div class="l">macro-F1 par coupe</div></div><div class="metrique"><div class="v">0,795</div><div class="l">AUC par coupe</div></div><div class="metrique"><div class="v">78,4 %</div><div class="l">accuracy par patient</div></div></div>
+        <div class="deux"><figure><img class="fig zoomable" src="static/img/courbes_smallcnn.png" alt="Courbes d'entraînement du SmallCNN"><figcaption>Courbes d'entraînement</figcaption></figure>
+        <figure><img class="fig fig-petite zoomable" src="static/img/cm_smallcnn.png" alt="Matrice de confusion SmallCNN"><figcaption>Matrice de confusion (par coupe)</figcaption></figure></div>
+      </div>
+    </div>
+
+    <!-- ResNet18 -->
+    <div class="panneau actif" id="m-resnet">
+      <div class="carte">
+        <h3>ResNet18 <span class="pastille ok" style="vertical-align:middle;margin-left:8px;">meilleur par coupe</span></h3><p class="ref">Notebooks 05A / 05B / 05C · transfert d'apprentissage</p>
+        <p>ResNet18 pré-entraîné sur ImageNet, dernière couche remplacée par Dropout(0,5) + Linear(512 → 3). Image 224×224 répliquée sur 3 canaux. Réglage retenu : augmentation forte, label smoothing 0,1, weight decay 0,01, lr 5e-5 pour le réseau et 5e-4 pour la nouvelle couche, 20 coupes maximum par patient et par époque, 7 époques. Au niveau patient : 14/19 CNV, 11/17 DRUSEN et 15/15 NORMAL bien classés ; les erreurs sont surtout des DRUSEN pris pour des NORMAL.</p>
+        <div class="metriques"><div class="metrique"><div class="v">0,664</div><div class="l">macro-F1 par coupe</div></div><div class="metrique"><div class="v">0,822</div><div class="l">AUC par coupe</div></div><div class="metrique"><div class="v">78,4 %</div><div class="l">accuracy par patient</div></div><div class="metrique"><div class="v">0,19</div><div class="l">écart F1 train / validation</div></div></div>
+        <div class="deux"><figure><img class="fig zoomable" src="static/img/courbes_resnet.png" alt="Courbes d'entraînement du ResNet18"><figcaption>Courbes d'entraînement</figcaption></figure>
+        <figure><img class="fig fig-petite zoomable" src="static/img/cm_resnet.png" alt="Matrice de confusion ResNet18"><figcaption>Matrice de confusion (par coupe)</figcaption></figure></div>
+      </div>
+      <div class="carte">
+        <p class="etiquette">Grad-CAM : où regarde le modèle ?</p>
+        <p>Le Grad-CAM colore les zones de l'image qui ont le plus pesé dans la décision (rouge = influence forte). Il montre où le modèle « regarde », pas qu'il a raison de regarder là. Pour les CNV, la chaleur est sur la lésion et les couches rétiniennes. Pour les DRUSEN et les NORMAL, elle est souvent sous les couches, dans la zone sombre : un indice utile ou un raccourci du modèle, à lire avec prudence.</p>
+        <div class="galerie" style="margin-top:18px;">
+          <div><h4>CNV</h4><img class="fig zoomable" src="static/img/gradcam_cnv.jpg" alt="Grad-CAM sur des images CNV"></div>
+          <div><h4>DRUSEN</h4><img class="fig zoomable" src="static/img/gradcam_drusen.jpg" alt="Grad-CAM sur des images DRUSEN"></div>
+          <div><h4>NORMAL</h4><img class="fig zoomable" src="static/img/gradcam_normal.jpg" alt="Grad-CAM sur des images NORMAL"></div>
+          <div><h4>DRUSEN prédits NORMAL (erreurs)</h4><img class="fig zoomable" src="static/img/gradcam_drusen_normal.jpg" alt="Grad-CAM sur des DRUSEN classés NORMAL"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Autoencodeur -->
+    <div class="panneau" id="m-ae">
+      <div class="carte">
+        <h3>Autoencodeur convolutif</h3><p class="ref">Notebooks 06A / 06B · détection d'anomalies</p>
+        <p>5 convolutions (stride 2) vers un espace latent de 16 canaux, puis 5 convolutions transposées. Image 128×128, entraîné uniquement sur des images NORMAL. Score = erreur moyenne sur les 5 % de pixels les plus mal reconstruits ; réglage choisi sur la validation (AUC 0,741) et seuil de 0,02147 fixé sur la validation.</p>
+        <div class="avertissement"><strong>À lire avant d'interpréter le score :</strong> l'autoencodeur détecte bien les CNV (rappel 85,6 %, AUC 0,80) mais pas les DRUSEN (rappel 45,3 %, AUC 0,46, donc pire que le hasard). Ses images « anormales » ne sont reconnues que quand l'anomalie change fortement l'aspect de la rétine.</div>
+        <div class="metriques"><div class="metrique"><div class="v">0,622</div><div class="l">AUC par coupe (test)</div></div><div class="metrique"><div class="v">0,717</div><div class="l">AUC par patient · IC95 0,58 – 0,84</div></div><div class="metrique"><div class="v">85,6 %</div><div class="l">rappel des CNV</div></div><div class="metrique"><div class="v">45,3 %</div><div class="l">rappel des DRUSEN</div></div></div>
+        <div class="deux"><figure><img class="fig zoomable" src="static/img/ae_roc.png" alt="Courbe ROC de l'autoencodeur"><figcaption>Courbe ROC (test)</figcaption></figure>
+        <figure><img class="fig zoomable" src="static/img/ae_hist.png" alt="Histogramme des scores"><figcaption>Scores sur la validation</figcaption></figure></div>
+      </div>
+      <div class="deux">
+        <div class="carte"><p class="etiquette">Cartes d'erreur de reconstruction</p><img class="fig fig-petite zoomable" src="static/img/ae_cartes.jpg" alt="Cartes d'erreur"></div>
+        <div class="carte">
+          <p class="etiquette">Matrice de confusion (test, seuil 0,02147)</p>
+          <table>
+            <thead><tr><th></th><th class="num">Prédit normal</th><th class="num">Prédit anormal</th></tr></thead>
+            <tbody>
+              <tr><td>Réel NORMAL</td><td class="num">434</td><td class="num">413</td></tr>
+              <tr><td>Réel anormal</td><td class="num">572</td><td class="num">1 032</td></tr>
+            </tbody>
+          </table>
+          <p class="petit gris" style="margin:14px 0 0;">Spécificité 51,2 % · précision 71,4 % · accuracy équilibrée 57,8 %. Le test contient 65 % d'images anormales, d'où l'AUPRC de 0,79 qui paraît élevé.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="cadre">
+    <img src="assets/logo-ensa.png" alt="ENSA Tétouan">
+    <div>OCT-Rescue · projet universitaire de deep learning · ENSA Tétouan, filière Big Data et IA, 2026-2027.</div>
+  </div>
+</footer>
+
+<div id="lightbox" role="dialog" aria-label="Image agrandie"><img alt=""></div>
+
+<script src="vendor/ort.wasm.min.js"></script>
+<script src="vendor/utif.bundle.js"></script>
+<script src="js/inference.js"></script>
+<script>
+/* ========================================================================= données (issues des fichiers test_metrics*.json) */
+const MODELES_RES = [
+  { nom:"Régression softmax", f1:0.4086, acc:0.4104, bal:0.4171, auc:0.5994, accP:0.4314, f1P:0.4076, ic:[0.2941,0.5686] },
+  { nom:"kNN (k = 21)",       f1:0.4018, acc:0.3994, bal:0.3999, auc:0.5873, accP:0.5490, f1P:0.5434, ic:[0.4118,0.6863] },
+  { nom:"SmallCNN",           f1:0.6360, acc:0.6251, bal:0.6263, auc:0.7949, accP:0.7843, f1P:0.7769, ic:[0.6667,0.8824], fort:true },
+  { nom:"ResNet18",           f1:0.6641, acc:0.6663, bal:0.6641, auc:0.8216, accP:0.7843, f1P:0.7837, ic:[0.6667,0.8824], fort:true },
+];
+
+const $ = (id) => document.getElementById(id);
+const pct = (x, d = 1) => (x * 100).toFixed(d).replace(".", ",") + " %";
+const dec = (x, d = 3) => x.toFixed(d).replace(".", ",");
+const CLASSES = ["CNV", "DRUSEN", "NORMAL"];
+const echapper = (s) => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+/* ========================================================================= pages */
+const PAGES = ["demo", "comparaison", "modeles"];
+function ouvrir(nom, maj = true) {
+  if (!PAGES.includes(nom)) nom = "demo";
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.onglet === nom)));
+  document.querySelectorAll("section.onglet").forEach(s => s.classList.toggle("actif", s.id === nom));
+  if (maj) history.replaceState(null, "", "#" + nom);
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => { ouvrir(b.dataset.onglet); window.scrollTo({ top:0 }); }));
+ouvrir(location.hash.slice(1), false);
+window.addEventListener("hashchange", () => ouvrir(location.hash.slice(1), false));
+
+/* ========================================================================= lightbox */
+const lb = $("lightbox");
+document.addEventListener("click", (e) => {
+  const img = e.target.closest("img.zoomable");
+  if (img && img.src) { lb.querySelector("img").src = img.src; lb.classList.add("on"); }
+  else if (lb.classList.contains("on")) lb.classList.remove("on");
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") lb.classList.remove("on"); });
+
+/* ========================================================================= page Modèles */
+(function construireModeles() {
+  $("tab-comparaison").innerHTML =
+    `<thead><tr><th>Modèle</th><th class="num">Macro-F1</th><th class="num">Accuracy</th><th class="num">Acc. équilibrée</th><th class="num">AUC</th><th class="num">Acc. patient</th><th class="num">F1 patient</th></tr></thead><tbody>` +
+    MODELES_RES.map(m => `<tr class="${m.fort ? "fort" : ""}"><td>${m.nom}</td><td class="num">${dec(m.f1)}</td><td class="num">${dec(m.acc)}</td><td class="num">${dec(m.bal)}</td><td class="num">${dec(m.auc)}</td><td class="num">${pct(m.accP)}</td><td class="num">${dec(m.f1P)}</td></tr>`).join("") + "</tbody>";
+
+  $("graph-patient").innerHTML = MODELES_RES.map(m => `
+    <div class="lignes-ic">
+      <span class="nom">${m.nom}</span>
+      <div class="piste"><div class="b" style="width:${m.accP * 100}%;${m.fort ? "" : "background:#9db3c8;"}"></div>
+        <div class="ic" style="left:${m.ic[0] * 100}%;width:${(m.ic[1] - m.ic[0]) * 100}%"></div></div>
+      <span class="val">${pct(m.accP)} <span class="petit gris">[${Math.round(m.ic[0] * 100)} – ${Math.round(m.ic[1] * 100)}]</span></span>
+    </div>`).join("");
+
+  const choix = $("choix-modele");
+  choix.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    choix.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    document.querySelectorAll(".panneau").forEach(p => p.classList.toggle("actif", p.id === "m-" + b.dataset.modele));
+  });
+})();
+
+/* ========================================================================= chargement des modèles (dans le navigateur) */
+const statut = $("statut-modeles");
+let modelesPrets = false;
+OCT.charger((f) => { statut.textContent = "Chargement des modèles… " + Math.round(f * 100) + " %"; })
+  .then(() => { modelesPrets = true; statut.textContent = "Modèles prêts : l'analyse se fait dans ton navigateur, les images ne sont envoyées nulle part."; })
+  .catch((e) => { statut.style.color = "var(--alerte)"; statut.textContent = "Impossible de charger les modèles (" + (e.message || e) + "). Recharge la page."; });
+
+/* ========================================================================= démo */
+const zone = $("zone"), input = $("fichier");
+const MAX_IMAGES = 30;
+let elements = [];            // { nom, url, data, erreur }
+let courant = 0;
+
+["dragenter", "dragover"].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add("survol"); }));
+["dragleave", "drop"].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.remove("survol"); }));
+zone.addEventListener("drop", ev => { if (ev.dataTransfer.files.length) analyser([...ev.dataTransfer.files]); });
+zone.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); input.click(); } });
+input.addEventListener("change", () => { if (input.files.length) analyser([...input.files]); });
+document.addEventListener("paste", ev => {
+  const fichiers = [...(ev.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+  if (fichiers.length && $("demo").classList.contains("actif")) analyser(fichiers);
+});
+
+document.querySelectorAll("[data-exemple]").forEach(b => b.addEventListener("click", async () => {
+  try {
+    const url = b.dataset.exemple, blob = await (await fetch(url)).blob();
+    analyser([new File([blob], url.split("/").pop(), { type:blob.type })]);
+  } catch (e) { montrerErreur("Exemple introuvable."); }
+}));
+
+async function analyser(fichiers) {
+  fichiers = fichiers.filter(f => f.type.startsWith("image/") || /\.(tiff?|png|jpe?g|bmp)$/i.test(f.name));
+  $("erreur").style.display = "none";
+  if (!fichiers.length) { montrerErreur("Aucune image valide dans la sélection."); return; }
+  if (fichiers.length > MAX_IMAGES) fichiers = fichiers.slice(0, MAX_IMAGES);
+
+  elements = fichiers.map(f => ({ nom:f.name, url:URL.createObjectURL(f), data:null, erreur:null }));
+  courant = 0;
+  $("resultats").style.display = "none";
+  $("chargement").style.display = "block";
+
+  for (let i = 0; i < fichiers.length; i++) {
+    $("txt-chargement").textContent = `Analyse en cours… ${i + 1} / ${fichiers.length}`;
+    $("fil").style.width = (i / fichiers.length * 100) + "%";
+    if (fichiers[i].size > 10 * 1024 * 1024) { elements[i].erreur = "Image trop volumineuse (10 Mo maximum)."; }
+    else {
+      try {
+        await new Promise(r => setTimeout(r, 30));                 // laisse la page se mettre à jour entre deux images
+        const data = await OCT.predire(fichiers[i]);
+        URL.revokeObjectURL(elements[i].url);
+        elements[i].url = data.apercu;                             // aperçu lisible aussi pour les TIFF
+        elements[i].data = data;
+      } catch (e) {
+        elements[i].erreur = e.message || "Analyse impossible.";
+      }
+    }
+    if (i === 0) { const premier = elements.findIndex(x => x.data); if (premier === 0) afficherTout(); }
+  }
+  $("fil").style.width = "100%";
+  $("chargement").style.display = "none";
+  input.value = "";
+
+  const ok = elements.filter(x => x.data);
+  if (!ok.length) { montrerErreur(elements[0].erreur || "Analyse impossible."); return; }
+  courant = elements.findIndex(x => x.data);
+  afficherTout();
+}
+
+function montrerErreur(msg) { $("erreur").textContent = msg; $("erreur").style.display = "block"; $("chargement").style.display = "none"; }
+
+function afficherTout() { bandeau(); synthese(); afficher(elements[courant]); $("resultats").style.display = "block"; $("export").style.display = elements.some(x => x.data) ? "inline-block" : "none"; }
+
+function bandeau() {
+  const b = $("bandeau");
+  if (elements.length < 2) { b.style.display = "none"; return; }
+  b.style.display = "flex";
+  b.innerHTML = elements.map((x, i) => `<button class="vignette ${i === courant ? "sel" : ""} ${x.erreur ? "err" : ""}" data-i="${i}" title="${echapper(x.nom)}">
+      <img src="${x.url}" alt=""><span>${x.erreur ? "erreur" : x.data ? x.data.classe : "…"}</span></button>`).join("");
+}
+$("bandeau").addEventListener("click", (e) => {
+  const v = e.target.closest(".vignette"); if (!v) return;
+  const i = +v.dataset.i;
+  if (elements[i].erreur) { montrerErreur(elements[i].nom + " : " + elements[i].erreur); return; }
+  $("erreur").style.display = "none";
+  if (!elements[i].data) return;
+  courant = i; bandeau(); afficher(elements[i]);
+});
+
+function synthese() {
+  const ok = elements.filter(x => x.data);
+  const carte = $("synthese");
+  if (ok.length < 2) { carte.style.display = "none"; return; }
+  const moy = Object.fromEntries(CLASSES.map(c => [c, ok.reduce((s, x) => s + x.data.probabilites[c], 0) / ok.length]));
+  const gagnante = CLASSES.reduce((a, b) => moy[a] >= moy[b] ? a : b);
+  const votes = CLASSES.map(c => `${ok.filter(x => x.data.classe === c).length} ${c}`).join(" · ");
+  carte.style.display = "block";
+  $("syn-classe").textContent = gagnante;
+  $("syn-detail").textContent = `${ok.length} images analysées · coupe par coupe : ${votes}`;
+  $("syn-probas").innerHTML = barres(moy, gagnante);
+}
+
+function barres(probas, gagnante) {
+  return Object.entries(probas).map(([nom, p]) =>
+    `<div class="ligne"><span>${nom}</span>
+       <div class="barre"><div class="${nom === gagnante ? "fort" : "faible"}" style="width:${p * 100}%"></div></div>
+       <span class="val">${pct(p)}</span></div>`).join("");
+}
+
+const LIBELLES = { resnet:"ResNet18", smallcnn:"SmallCNN", softmax:"Régression softmax" };
+
+function afficher(el) {
+  const d = el.data;
+  $("classe").textContent = d.classe;
+  $("confiance").textContent = pct(d.confiance);
+  $("probas").innerHTML = barres(d.probabilites, d.classe);
+
+  $("verdict").textContent = d.anomalie ? "Anomalie probable" : "Plutôt normal";
+  $("verdict").style.color = d.anomalie ? "var(--alerte)" : "var(--ok)";
+  $("score").textContent = d.score_anomalie.toFixed(4);
+  $("seuil").textContent = d.seuil.toFixed(4);
+  $("repere-score").style.left = Math.min(d.score_anomalie / (2 * d.seuil), 1) * 100 + "%";   // le seuil est au milieu de la jauge
+
+  const modeles = d.modeles || { resnet:d };
+  $("tab-modeles").innerHTML = ["resnet", "smallcnn", "softmax"].filter(k => modeles[k]).map(k => {
+    const m = modeles[k];
+    return `<tr class="${k === "resnet" ? "fort" : ""}"><td>${LIBELLES[k]}</td><td>${m.classe}</td><td class="num">${pct(m.confiance)}</td>
+      <td class="num petit cache-mobile">${CLASSES.map(c => pct(m.probabilites[c], 0)).join(" / ")}</td></tr>`;
+  }).join("");
+  const classes = Object.values(modeles).map(m => m.classe);
+  const accord = new Set(classes).size === 1;
+  $("accord").className = "pastille " + (accord ? "ok" : "non");
+  $("accord").textContent = accord ? "Les modèles s'accordent" : "Les modèles ne s'accordent pas : prudence";
+
+  $("img-originale").src = el.url;
+  $("img-cam-fond").src = d.images.fond || el.url;
+  $("img-cam-carte").src = d.images.gradcam_carte || d.images.gradcam;
+  $("img-cam-carte").style.opacity = $("opacite").value / 100;
+  $("img-reconstruction").src = d.images.reconstruction;
+  $("img-erreur").src = d.images.erreur;
+}
+$("opacite").addEventListener("input", e => { $("img-cam-carte").style.opacity = e.target.value / 100; });
+
+$("export").addEventListener("click", () => {
+  const lignes = [["fichier", "resnet", "confiance_resnet", "smallcnn", "softmax", "score_anomalie", "anomalie"]];
+  elements.forEach(x => {
+    if (!x.data) { lignes.push([x.nom, "erreur"]); return; }
+    const m = x.data.modeles || {};
+    lignes.push([x.nom, x.data.classe, x.data.confiance.toFixed(4), m.smallcnn?.classe ?? "", m.softmax?.classe ?? "",
+                 x.data.score_anomalie.toFixed(5), x.data.anomalie ? "oui" : "non"]);
+  });
+  const csv = lignes.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type:"text/csv;charset=utf-8" }));
+  a.download = "oct_rescue_resultats.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+</script>
+</body>
+</html>

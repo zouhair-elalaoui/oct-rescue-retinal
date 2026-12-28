@@ -1,0 +1,249 @@
+<h2>Modèles de classification (test)</h2><style type="text/css">
+#T_6a7fd_row0_col0 {
+  background-color: #ad0826;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row0_col1 {
+  background-color: #af0926;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row0_col2 {
+  background-color: #b50f26;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row0_col3 {
+  background-color: #fee08b;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row0_col4 {
+  background-color: #c41e27;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row0_col5, #T_6a7fd_row1_col5, #T_6a7fd_row2_col5, #T_6a7fd_row3_col5 {
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row0_col6 {
+  background-color: #ab0626;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row1_col0, #T_6a7fd_row1_col1, #T_6a7fd_row1_col2 {
+  background-color: #a50026;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row1_col3 {
+  background-color: #fed27f;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row1_col4 {
+  background-color: #fdad60;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row1_col6 {
+  background-color: #fca55d;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row2_col0 {
+  background-color: #fff6b0;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row2_col1, #T_6a7fd_row2_col2 {
+  background-color: #fff0a6;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row2_col3 {
+  background-color: #6bbf64;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row2_col4, #T_6a7fd_row3_col4, #T_6a7fd_row3_col6 {
+  background-color: #7ac665;
+  font-weight: bold;
+  border: 2px solid black;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row2_col6 {
+  background-color: #84ca66;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row3_col0, #T_6a7fd_row3_col2 {
+  background-color: #f4fab0;
+  font-weight: bold;
+  border: 2px solid black;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row3_col1 {
+  background-color: #f2faae;
+  font-weight: bold;
+  border: 2px solid black;
+  text-align: center;
+  color: black;
+}
+#T_6a7fd_row3_col3 {
+  background-color: #45ad5b;
+  font-weight: bold;
+  border: 2px solid black;
+  text-align: center;
+  color: black;
+}
+</style>
+<table id="T_6a7fd">
+  <thead>
+    <tr>
+      <th class="blank level0" >&nbsp;</th>
+      <th id="T_6a7fd_level0_col0" class="col_heading level0 col0" >Macro-F1 (coupe)</th>
+      <th id="T_6a7fd_level0_col1" class="col_heading level0 col1" >Accuracy (coupe)</th>
+      <th id="T_6a7fd_level0_col2" class="col_heading level0 col2" >Balanced accuracy (coupe)</th>
+      <th id="T_6a7fd_level0_col3" class="col_heading level0 col3" >AUC (coupe)</th>
+      <th id="T_6a7fd_level0_col4" class="col_heading level0 col4" >Accuracy (patient)</th>
+      <th id="T_6a7fd_level0_col5" class="col_heading level0 col5" >IC 95 % (accuracy patient)</th>
+      <th id="T_6a7fd_level0_col6" class="col_heading level0 col6" >Macro-F1 (patient)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th id="T_6a7fd_level0_row0" class="row_heading level0 row0" >Régression softmax (02)</th>
+      <td id="T_6a7fd_row0_col0" class="data row0 col0" >0.409</td>
+      <td id="T_6a7fd_row0_col1" class="data row0 col1" >0.410</td>
+      <td id="T_6a7fd_row0_col2" class="data row0 col2" >0.417</td>
+      <td id="T_6a7fd_row0_col3" class="data row0 col3" >0.599</td>
+      <td id="T_6a7fd_row0_col4" class="data row0 col4" >0.431</td>
+      <td id="T_6a7fd_row0_col5" class="data row0 col5" >0.29 – 0.57</td>
+      <td id="T_6a7fd_row0_col6" class="data row0 col6" >0.408</td>
+    </tr>
+    <tr>
+      <th id="T_6a7fd_level0_row1" class="row_heading level0 row1" >kNN (03)</th>
+      <td id="T_6a7fd_row1_col0" class="data row1 col0" >0.402</td>
+      <td id="T_6a7fd_row1_col1" class="data row1 col1" >0.399</td>
+      <td id="T_6a7fd_row1_col2" class="data row1 col2" >0.400</td>
+      <td id="T_6a7fd_row1_col3" class="data row1 col3" >0.587</td>
+      <td id="T_6a7fd_row1_col4" class="data row1 col4" >0.549</td>
+      <td id="T_6a7fd_row1_col5" class="data row1 col5" >0.41 – 0.69</td>
+      <td id="T_6a7fd_row1_col6" class="data row1 col6" >0.543</td>
+    </tr>
+    <tr>
+      <th id="T_6a7fd_level0_row2" class="row_heading level0 row2" >SmallCNN (04B)</th>
+      <td id="T_6a7fd_row2_col0" class="data row2 col0" >0.636</td>
+      <td id="T_6a7fd_row2_col1" class="data row2 col1" >0.625</td>
+      <td id="T_6a7fd_row2_col2" class="data row2 col2" >0.626</td>
+      <td id="T_6a7fd_row2_col3" class="data row2 col3" >0.795</td>
+      <td id="T_6a7fd_row2_col4" class="data row2 col4" >0.784</td>
+      <td id="T_6a7fd_row2_col5" class="data row2 col5" >0.67 – 0.88</td>
+      <td id="T_6a7fd_row2_col6" class="data row2 col6" >0.777</td>
+    </tr>
+    <tr>
+      <th id="T_6a7fd_level0_row3" class="row_heading level0 row3" >ResNet18 final (05B)</th>
+      <td id="T_6a7fd_row3_col0" class="data row3 col0" >0.664</td>
+      <td id="T_6a7fd_row3_col1" class="data row3 col1" >0.666</td>
+      <td id="T_6a7fd_row3_col2" class="data row3 col2" >0.664</td>
+      <td id="T_6a7fd_row3_col3" class="data row3 col3" >0.822</td>
+      <td id="T_6a7fd_row3_col4" class="data row3 col4" >0.784</td>
+      <td id="T_6a7fd_row3_col5" class="data row3 col5" >0.67 – 0.88</td>
+      <td id="T_6a7fd_row3_col6" class="data row3 col6" >0.784</td>
+    </tr>
+  </tbody>
+</table>
+<h2>Patients bien classés par classe</h2><style type="text/css">
+#T_6877f_row0_col0 {
+  background-color: #e5f49b;
+  text-align: center;
+  color: black;
+}
+#T_6877f_row0_col1, #T_6877f_row0_col2, #T_6877f_row1_col1 {
+  background-color: #a50026;
+  text-align: center;
+  color: black;
+}
+#T_6877f_row1_col0 {
+  background-color: #fff3ac;
+  text-align: center;
+  color: black;
+}
+#T_6877f_row1_col2, #T_6877f_row2_col2 {
+  background-color: #f2faae;
+  text-align: center;
+  color: black;
+}
+#T_6877f_row2_col0 {
+  background-color: #026c39;
+  font-weight: bold;
+  border: 2px solid black;
+  text-align: center;
+  color: black;
+}
+#T_6877f_row2_col1 {
+  background-color: #93d168;
+  font-weight: bold;
+  border: 2px solid black;
+  text-align: center;
+  color: black;
+}
+#T_6877f_row3_col0 {
+  background-color: #b3df72;
+  text-align: center;
+  color: black;
+}
+#T_6877f_row3_col1 {
+  background-color: #fffdbc;
+  text-align: center;
+  color: black;
+}
+#T_6877f_row3_col2 {
+  background-color: #006837;
+  font-weight: bold;
+  border: 2px solid black;
+  text-align: center;
+  color: black;
+}
+</style>
+<table id="T_6877f">
+  <thead>
+    <tr>
+      <th class="blank level0" >&nbsp;</th>
+      <th id="T_6877f_level0_col0" class="col_heading level0 col0" >CNV</th>
+      <th id="T_6877f_level0_col1" class="col_heading level0 col1" >DRUSEN</th>
+      <th id="T_6877f_level0_col2" class="col_heading level0 col2" >NORMAL</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th id="T_6877f_level0_row0" class="row_heading level0 row0" >Régression softmax (02)</th>
+      <td id="T_6877f_row0_col0" class="data row0 col0" >13/19</td>
+      <td id="T_6877f_row0_col1" class="data row0 col1" >4/17</td>
+      <td id="T_6877f_row0_col2" class="data row0 col2" >5/15</td>
+    </tr>
+    <tr>
+      <th id="T_6877f_level0_row1" class="row_heading level0 row1" >kNN (03)</th>
+      <td id="T_6877f_row1_col0" class="data row1 col0" >12/19</td>
+      <td id="T_6877f_row1_col1" class="data row1 col1" >6/17</td>
+      <td id="T_6877f_row1_col2" class="data row1 col2" >10/15</td>
+    </tr>
+    <tr>
+      <th id="T_6877f_level0_row2" class="row_heading level0 row2" >SmallCNN (04B)</th>
+      <td id="T_6877f_row2_col0" class="data row2 col0" >17/19</td>
+      <td id="T_6877f_row2_col1" class="data row2 col1" >13/17</td>
+      <td id="T_6877f_row2_col2" class="data row2 col2" >10/15</td>
+    </tr>
+    <tr>
+      <th id="T_6877f_level0_row3" class="row_heading level0 row3" >ResNet18 final (05B)</th>
+      <td id="T_6877f_row3_col0" class="data row3 col0" >14/19</td>
+      <td id="T_6877f_row3_col1" class="data row3 col1" >11/17</td>
+      <td id="T_6877f_row3_col2" class="data row3 col2" >15/15</td>
+    </tr>
+  </tbody>
+</table>

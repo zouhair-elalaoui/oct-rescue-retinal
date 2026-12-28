@@ -1,0 +1,21 @@
+{
+  "img_size": 224,
+  "channels": "grayscale -> 3 canaux (replication) pour modeles pre-entraines",
+  "normalize_mean": 0.12846499681472778,
+  "normalize_std": 0.18975065648555756,
+  "seed": 42,
+  "classes": {
+    "CNV": 0,
+    "DRUSEN": 1,
+    "NORMAL": 2
+  },
+  "split": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "hamming_threshold": 3,
+  "grouping": "patient (sous-dossier Noor)",
+  "split_method": "greedy_by_group",
+  "balanced_train_cap_factor": 1.0
+}

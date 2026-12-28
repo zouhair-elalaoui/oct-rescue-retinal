@@ -1,0 +1,14 @@
+etape,valeur
+images au départ,16803
+retirées : illisibles,0
+retirées : conflits d'étiquettes,124
+retirées : doublons exacts (MD5),56
+paires de quasi-doublons entre patients,1206
+retirées : quasi-doublons inter-partitions,284
+images finales,16339
+patients,435
+patient_parsed=False (à vérifier),0
+train,11438
+val,2450
+test,2451
+train équilibré,10731

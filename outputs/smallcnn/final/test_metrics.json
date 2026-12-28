@@ -1,0 +1,21 @@
+{
+  "macro_f1_coupe": 0.6360060744975767,
+  "accuracy_coupe": 0.6250509995920033,
+  "roc_auc_ovr_macro": 0.7948569362694596,
+  "accuracy_patient": 0.7843137254901961,
+  "accuracy_patient_ic95": [
+    0.6666666666666666,
+    0.8823529411764706
+  ],
+  "macro_f1_patient": 0.7769321045183114,
+  "n_patients": 51,
+  "val_macro_f1_best": 0.6262992342915336,
+  "config": {
+    "trial_id": 6,
+    "batch_size": 128,
+    "lr": 0.003,
+    "best_epoch": 15,
+    "val_macro_f1": 0.6356858930291022
+  },
+  "img": 224
+}

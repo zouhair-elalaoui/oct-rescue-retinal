@@ -1,0 +1,10 @@
+{
+  "score": "top5",
+  "seuil": 0.02147144265472889,
+  "essai": 4,
+  "img": 128,
+  "latent": 16,
+  "lr": 0.0003,
+  "meilleure_epoque": 30,
+  "auc_val": 0.7410337925870902
+}

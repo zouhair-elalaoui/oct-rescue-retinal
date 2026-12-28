@@ -1,0 +1,7 @@
+{
+  "trial_id": 6,
+  "batch_size": 128,
+  "lr": 0.003,
+  "best_epoch": 15,
+  "val_macro_f1": 0.6356858930291022
+}

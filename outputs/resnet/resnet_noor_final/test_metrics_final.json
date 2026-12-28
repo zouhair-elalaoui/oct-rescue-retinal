@@ -1,0 +1,15 @@
+{
+  "macro_f1_coupe": 0.6640607073327621,
+  "roc_auc_ovr_macro": 0.821557777699308,
+  "accuracy_patient": 0.7843137254901961,
+  "accuracy_patient_ic95": [
+    0.6666666666666666,
+    0.8823529411764706
+  ],
+  "macro_f1_patient": 0.7836829836829837,
+  "n_patients": 51,
+  "epochs": 7,
+  "essai_retenu": 3,
+  "nom_essai": "regularise_20coupes_LRbas",
+  "val_ajoutee_au_train": false
+}

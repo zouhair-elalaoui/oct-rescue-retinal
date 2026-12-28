@@ -1,0 +1,18 @@
+{
+  "macro_f1_coupe": 0.40181687780777026,
+  "accuracy_coupe": 0.3994288045695634,
+  "roc_auc_ovr_macro": 0.5873499724674,
+  "accuracy_patient": 0.5490196078431373,
+  "accuracy_patient_ic95": [
+    0.4117647058823529,
+    0.6862745098039216
+  ],
+  "macro_f1_patient": 0.5433862433862434,
+  "n_patients": 51,
+  "val_macro_f1_best": 0.4623922999237318,
+  "config": {
+    "taille": 32,
+    "k": 21
+  },
+  "img": 32
+}

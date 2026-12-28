@@ -1,0 +1,4 @@
+new_split,CNV,DRUSEN,NORMAL,total,% du total
+train,3577,3970,3891,11438,70.0
+val,759,845,846,2450,14.99
+test,757,847,847,2451,15.0
