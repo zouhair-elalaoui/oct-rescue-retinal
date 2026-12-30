@@ -82,15 +82,16 @@ Patients correctly classified, by class:
 
 ## Installation
 
-We worked with [uv](https://docs.astral.sh/uv/) and Python 3.12.
+Python 3.12.
 
 ```bash
-uv venv --python 3.12
+python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-uv pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
-(`pip install -r requirements.txt` works too.) For GPU training, install PyTorch with CUDA first, following https://pytorch.org/get-started/locally/. A GPU is recommended for notebooks 04 to 06.
+For GPU training, install PyTorch with CUDA first, following https://pytorch.org/get-started/locally/. A GPU is recommended for notebooks 04 to 06.
+
 
 Once installed, put the dataset in `data/Noor/`, start Jupyter from the `notebooks/` folder and run the notebooks **in the order of the table above** (01, 02, 03, 04A, 04B, 05A, 05B, 05C, 06A, 06B, 07): each one reads the files produced by the previous ones.
 
@@ -115,6 +116,12 @@ requirements.txt
 - The test set has only 51 patients, so confidence intervals are wide.
 - One dataset from one hospital: generalisation to other devices or centres is not evaluated.
 
+## Full Project Report
+
+For the complete academic report, including the methodology, implementation details and extended evaluation, see:
+
+[Read the full project report (PDF)](report/report.pdf)
+
 ## Project Team
 
 Developed as an academic Big Data and Artificial Intelligence project at the **National School of Applied Sciences of Tetouan (ENSA Tetouan), Morocco**.
@@ -129,9 +136,3 @@ Developed as an academic Big Data and Artificial Intelligence project at the **N
 **Supervisor:** Pr. BELCAID Anass
 
 **Academic year:** 2026–2027
-
-## Full Project Report
-
-For the complete academic report, including the methodology, implementation details and extended evaluation, see:
-
-[Read the full project report (PDF)](report/report.pdf)
