@@ -60,7 +60,6 @@ Patients correctly classified, by class:
 - DRUSEN is the hardest class for every model.
 - The autoencoder detects anomalies poorly (AUC 0.62 per image, 0.72 per patient): fairly good on CNV, not on DRUSEN.
 
-Notebook `07_comparaison_modeles` produces the full colored tables and ROC curves.
 
 ## Notebooks
 
