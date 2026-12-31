@@ -17,7 +17,7 @@ The project compares models of increasing complexity:
 
 The demo is a static page hosted on GitHub Pages: the models (ONNX) run in your browser with onnxruntime-web, nothing is uploaded to a server.
 
-Open https://zouhair-elalaoui.github.io/oct-rescue-retinal-ai/demo/, load an OCT image (or use an example) to get the predicted class and the Grad-CAM. The *Résultats* and *Modèles* pages show the test results and a sheet for each model.
+Open https://zouhair-elalaoui.github.io/oct-rescue-retinal/demo/, load an OCT image (or use an example) to get the predicted class and the Grad-CAM. The *Résultats* and *Modèles* pages show the test results and a sheet for each model.
 
 ## Dataset
 
