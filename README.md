@@ -120,7 +120,7 @@ requirements.txt
 
 For the complete academic report, including the methodology, implementation details and extended evaluation, see:
 
-[Read the full project report (PDF)](report/report.pdf)
+[Read the full project report (PDF)](OCT_REPORT.pdf)
 
 ## Project Team
 
